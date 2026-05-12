@@ -22,14 +22,6 @@
 
 ---
 
-## 📸 Demo
-
-![J.A.R.V.I.S. Interface](https://via.placeholder.com/800x400/0a0a0a/00ff00?text=J.A.R.V.I.S.+Interface+Demo)
-
-*Watch the full demo on [Instagram](https://instagram.com/your_username)*
-
----
-
 ## 🚀 Quick Start
 
 ### Prerequisites
