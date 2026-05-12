@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.log
+*.mp3
+*.wav
+
+# Personal config (if you want to keep your API keys private)
+.env
+*.env
+
+# Guides and documentation (not for GitHub)
+GUION_REEL.md
+GUIA_RESUMIDA.md
+GUIA_COMPLETA.md
+
+# Personal data (contains your tasks)
+tasks.txt

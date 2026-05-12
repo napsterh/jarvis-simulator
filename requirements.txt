@@ -1,0 +1,4 @@
+numpy
+pyaudio
+edge-tts
+aiohttp

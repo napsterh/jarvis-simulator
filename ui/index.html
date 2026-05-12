@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>J.A.R.V.I.S.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --holo: #00d4ff;
+    --holo2: #0af;
+    --accent: #ff6b35;
+    --warn: #ffcc00;
+    --green: #39ff14;
+    --dark: #000810;
+    --mid: #001525;
+    --glow: 0 0 20px #00d4ff88, 0 0 60px #00d4ff33;
+    --glow-strong: 0 0 30px #00d4ffcc, 0 0 80px #00d4ff55;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    color: var(--holo);
+    font-family: 'Share Tech Mono', monospace;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    cursor: none;
+  }
+
+  /* ── CURSOR ── */
+  .cursor {
+    position: fixed;
+    width: 20px; height: 20px;
+    border: 1px solid var(--holo);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width .15s, height .15s, opacity .2s;
+    box-shadow: var(--glow);
+  }
+  .cursor::after {
+    content: '';
+    position: absolute;
+    width: 4px; height: 4px;
+    background: var(--holo);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+  }
+
+  /* ── SCANLINES ── */
+  .scanlines {
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,212,255,.03) 2px,
+      rgba(0,212,255,.03) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* ── VIGNETTE ── */
+  .vignette {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,.7) 100%);
+    pointer-events: none;
+    z-index: 101;
+  }
+
+  /* ── SLEEP OVERLAY ── */
+  #sleep {
+    position: fixed; inset: 0;
+    background: #000;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 20px;
+    transition: opacity 0.4s ease;
+  }
+  #sleep.waking { opacity: 0; pointer-events: none; }
+  .sleep-dot {
+    width: 6px; height: 6px;
+    background: #001a2e;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #001a2e;
+    animation: breathe 3s ease-in-out infinite;
+  }
+  .sleep-hint {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: #0a1a2a;
+    text-transform: uppercase;
+    animation: breathe 3s ease-in-out infinite;
+  }
+  .sleep-fs-btn {
+    position: fixed;
+    bottom: 20px; right: 20px;
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: #0d2a3a;
+    border: 1px solid #0d2a3a;
+    background: transparent;
+    padding: 6px 14px;
+    border-radius: 3px;
+    cursor: pointer;
+    z-index: 210;
+    transition: color .3s, border-color .3s;
+  }
+  .sleep-fs-btn:hover { color: #1a5a7a; border-color: #1a5a7a; }
+  .hud-fs-btn {
+    position: fixed;
+    bottom: 14px; right: 14px;
+    font-family: 'Orbitron', monospace;
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: rgba(0,212,255,.3);
+    border: 1px solid rgba(0,212,255,.15);
+    background: rgba(0,20,40,.5);
+    padding: 5px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    z-index: 102;
+    transition: color .3s, border-color .3s;
+  }
+  .hud-fs-btn:hover { color: rgba(0,212,255,.8); border-color: rgba(0,212,255,.5); }
+  @keyframes breathe {
+    0%,100% { opacity: .2; }
+    50% { opacity: .6; }
+  }
+
+  /* ── MAIN HUD ── */
+  #hud {
+    position: fixed; inset: 0;
+    opacity: 0;
+    transition: opacity .5s;
+    background: var(--dark);
+    overflow: hidden;
+  }
+  #hud.active { opacity: 1; }
+
+  /* ── BACKGROUND GRID ── */
+  .bg-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+  @keyframes gridPulse {
+    0%,100% { opacity: .4; }
+    50% { opacity: 1; }
+  }
+
+  /* ── RINGS ── */
+  .rings {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(0,212,255,.15);
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    animation: ringRotate linear infinite;
+  }
+  .ring:nth-child(1) { width: 800px; height: 800px; animation-duration: 40s; border-color: rgba(0,212,255,.08); }
+  .ring:nth-child(2) { width: 620px; height: 620px; animation-duration: 28s; animation-direction: reverse; border-color: rgba(0,212,255,.12); }
+  .ring:nth-child(3) { width: 460px; height: 460px; animation-duration: 18s; border-color: rgba(0,212,255,.1); border-style: dashed; }
+  .ring:nth-child(4) { width: 300px; height: 300px; animation-duration: 12s; animation-direction: reverse; border-color: rgba(0,170,255,.2); }
+  @keyframes ringRotate { to { transform: translate(-50%,-50%) rotate(360deg); } }
+
+  /* ── ARC REACTOR CENTER ── */
+  .arc-reactor {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    width: 80px; height: 80px;
+  }
+  .arc-core {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, #00d4ff 0%, #006688 40%, transparent 70%);
+    box-shadow: 0 0 40px #00d4ff, 0 0 80px #00d4ff88, 0 0 120px #00d4ff44;
+    animation: arcPulse 2s ease-in-out infinite;
+  }
+  @keyframes arcPulse {
+    0%,100% { transform: scale(1); box-shadow: 0 0 40px #00d4ff, 0 0 80px #00d4ff88; }
+    50% { transform: scale(1.1); box-shadow: 0 0 60px #00d4ff, 0 0 120px #00d4ffaa; }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .hud-frame {
+    position: absolute; inset: 0;
+    display: grid;
+    grid-template-columns: 300px 1fr 300px;
+    grid-template-rows: auto 1fr auto;
+    padding: 20px;
+    gap: 16px;
+  }
+
+  /* ── PANELS ── */
+  .panel {
+    background: rgba(0,20,40,.6);
+    border: 1px solid rgba(0,212,255,.2);
+    border-radius: 4px;
+    padding: 16px;
+    position: relative;
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity .6s, transform .6s, border-color .3s;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 20px; right: 20px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--holo), transparent);
+    opacity: .6;
+  }
+  .panel.shown { opacity: 1; transform: translateY(0); }
+  .panel:hover { border-color: rgba(0,212,255,.5); }
+
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--holo);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    opacity: .7;
+  }
+
+  /* ── CORNER DECORATIONS ── */
+  .corner {
+    position: absolute;
+    width: 12px; height: 12px;
+  }
+  .corner::before, .corner::after {
+    content: '';
+    position: absolute;
+    background: var(--holo);
+  }
+  .corner::before { width: 100%; height: 1px; }
+  .corner::after { width: 1px; height: 100%; }
+  .corner.tl { top: 0; left: 0; }
+  .corner.tr { top: 0; right: 0; transform: scaleX(-1); }
+  .corner.bl { bottom: 0; left: 0; transform: scaleY(-1); }
+  .corner.br { bottom: 0; right: 0; transform: scale(-1,-1); }
+
+  /* ── TOP BAR ── */
+  .top-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    background: rgba(0,20,40,.4);
+    border: 1px solid rgba(0,212,255,.15);
+    border-radius: 4px;
+  }
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 8px;
+    background: linear-gradient(90deg, #00d4ff, #fff, #00d4ff);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: 200% center; } }
+  .top-status {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    font-size: 10px;
+    letter-spacing: 2px;
+    opacity: .7;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    margin-right: 6px;
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink { 50% { opacity: .3; } }
+  .time-display {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    letter-spacing: 3px;
+    color: #fff;
+  }
+
+  /* ── LEFT PANEL — WEATHER ── */
+  #panel-weather { grid-column: 1; grid-row: 2; }
+  .weather-main {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .weather-icon {
+    font-size: 48px;
+    filter: drop-shadow(0 0 10px var(--holo));
+  }
+  .weather-temp {
+    font-family: 'Orbitron', monospace;
+    font-size: 42px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: var(--glow-strong);
+  }
+  .weather-desc {
+    font-size: 11px;
+    opacity: .7;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+  .weather-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .stat-box {
+    background: rgba(0,212,255,.05);
+    border: 1px solid rgba(0,212,255,.1);
+    border-radius: 4px;
+    padding: 8px;
+    text-align: center;
+  }
+  .stat-label { font-size: 8px; opacity: .5; letter-spacing: 2px; }
+  .stat-value { font-family: 'Orbitron', monospace; font-size: 14px; color: var(--holo); margin-top: 2px; }
+
+  /* Sparkline bar chart */
+  .sparkline {
+    margin-top: 14px;
+  }
+  .spark-title { font-size: 8px; opacity: .5; letter-spacing: 2px; margin-bottom: 8px; }
+  .spark-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 40px;
+  }
+  .spark-bar {
+    flex: 1;
+    background: linear-gradient(to top, var(--holo), rgba(0,212,255,.3));
+    border-radius: 2px 2px 0 0;
+    transition: height .5s;
+    box-shadow: 0 0 4px rgba(0,212,255,.3);
+  }
+
+  /* ── CENTER PANEL ── */
+  #panel-center { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Status message */
+  .status-msg {
+    background: rgba(0,20,40,.6);
+    border: 1px solid rgba(0,212,255,.2);
+    border-radius: 4px;
+    padding: 16px 20px;
+    min-height: 60px;
+    position: relative;
+  }
+  .status-msg .panel-title { margin-bottom: 6px; }
+  #status-text {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #cce8ff;
+    letter-spacing: 1px;
+  }
+  .typing-cursor {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--holo);
+    margin-left: 2px;
+    animation: blink 1s step-end infinite;
+    vertical-align: middle;
+  }
+
+  /* Waveform */
+  #waveform-canvas {
+    width: 100%;
+    height: 60px;
+    display: block;
+  }
+
+  /* ── TASKS PANEL ── */
+  #panel-tasks {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .task-list { flex: 1; overflow-y: auto; }
+  .task-list::-webkit-scrollbar { width: 3px; }
+  .task-list::-webkit-scrollbar-track { background: transparent; }
+  .task-list::-webkit-scrollbar-thumb { background: rgba(0,212,255,.3); border-radius: 2px; }
+
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    background: rgba(0,212,255,.04);
+    border: 1px solid rgba(0,212,255,.08);
+    border-radius: 3px;
+    transition: all .3s;
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  .task-item.shown { opacity: 1; transform: translateX(0); }
+  .task-item:hover { background: rgba(0,212,255,.1); border-color: rgba(0,212,255,.25); }
+  .task-item.done { opacity: .4; text-decoration: line-through; }
+
+  .task-priority {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .task-priority.alta { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .task-priority.media { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  .task-priority.baja { background: var(--green); box-shadow: 0 0 6px var(--green); }
+
+  .task-text { font-size: 11px; flex: 1; line-height: 1.4; letter-spacing: .5px; }
+  .task-tag {
+    font-size: 8px;
+    letter-spacing: 2px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+  .task-tag.alta { color: var(--accent); border: 1px solid rgba(255,107,53,.3); }
+  .task-tag.media { color: var(--warn); border: 1px solid rgba(255,204,0,.3); }
+  .task-tag.baja { color: var(--green); border: 1px solid rgba(57,255,20,.3); }
+
+  /* ── RIGHT PANEL ── */
+  #panel-right { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; gap: 16px; }
+
+  /* Radar chart */
+  .radar-wrap {
+    background: rgba(0,20,40,.6);
+    border: 1px solid rgba(0,212,255,.2);
+    border-radius: 4px;
+    padding: 16px;
+  }
+  #radar-canvas {
+    width: 100%;
+    height: 160px;
+    display: block;
+  }
+
+  /* System stats */
+  .sys-stats {
+    background: rgba(0,20,40,.6);
+    border: 1px solid rgba(0,212,255,.2);
+    border-radius: 4px;
+    padding: 16px;
+    flex: 1;
+  }
+  .sys-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sys-label { font-size: 9px; letter-spacing: 2px; opacity: .6; width: 55px; flex-shrink: 0; }
+  .sys-bar-wrap { flex: 1; height: 4px; background: rgba(0,212,255,.1); border-radius: 2px; overflow: hidden; }
+  .sys-bar {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1s ease;
+    position: relative;
+  }
+  .sys-bar::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: #fff;
+    border-radius: 2px;
+    box-shadow: 0 0 6px currentColor;
+  }
+  .sys-val { font-family: 'Orbitron', monospace; font-size: 10px; width: 36px; text-align: right; flex-shrink: 0; }
+
+  /* Hex grid decoration */
+  .hex-grid {
+    background: rgba(0,20,40,.6);
+    border: 1px solid rgba(0,212,255,.2);
+    border-radius: 4px;
+    padding: 16px;
+  }
+  #hex-canvas {
+    width: 100%;
+    height: 120px;
+    display: block;
+  }
+
+  /* ── BOTTOM BAR ── */
+  .bottom-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px;
+    background: rgba(0,20,40,.4);
+    border: 1px solid rgba(0,212,255,.15);
+    border-radius: 4px;
+    font-size: 9px;
+    letter-spacing: 2px;
+    opacity: .6;
+  }
+  .bottom-bar span { display: flex; align-items: center; gap: 8px; }
+
+  /* ── ALERT POPUP ── */
+  #alert-popup {
+    position: fixed;
+    bottom: 80px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(0,20,40,.9);
+    border: 1px solid var(--holo);
+    border-radius: 4px;
+    padding: 12px 24px;
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--holo);
+    box-shadow: var(--glow-strong);
+    opacity: 0;
+    transition: opacity .3s, transform .3s;
+    z-index: 150;
+    white-space: nowrap;
+  }
+  #alert-popup.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── BOOT SEQUENCE ── */
+  #boot-screen {
+    position: fixed; inset: 0;
+    background: #000;
+    z-index: 190;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .5s;
+  }
+  #boot-screen.active { opacity: 1; pointer-events: all; }
+  #boot-screen.fade-out { opacity: 0; }
+  .boot-line {
+    font-size: 11px;
+    letter-spacing: 2px;
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: opacity .3s, transform .3s;
+    color: var(--holo);
+  }
+  .boot-line.shown { opacity: 1; transform: translateX(0); }
+  .boot-logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 48px;
+    font-weight: 900;
+    letter-spacing: 12px;
+    color: #fff;
+    text-shadow: 0 0 40px var(--holo), 0 0 80px var(--holo);
+    margin-bottom: 30px;
+    opacity: 0;
+    animation: none;
+  }
+  .boot-bar-wrap {
+    width: 300px;
+    height: 2px;
+    background: rgba(0,212,255,.2);
+    border-radius: 1px;
+    margin-top: 20px;
+    overflow: hidden;
+  }
+  .boot-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, transparent, var(--holo), #fff);
+    border-radius: 1px;
+    transition: width 0.9s ease;
+    box-shadow: 0 0 10px var(--holo);
+  }
+
+  /* ── CLAP FLASH ── */
+  #clap-flash {
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,212,255,.15) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 160;
+    opacity: 0;
+    transition: opacity .1s;
+  }
+  #clap-flash.flash { opacity: 1; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeInUp {
+    from { opacity:0; transform: translateY(30px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+<div id="clap-flash"></div>
+
+<!-- SLEEP SCREEN -->
+<div id="sleep">
+  <div class="sleep-dot"></div>
+  <div class="sleep-hint">// SISTEMA EN ESPERA //</div>
+</div>
+<button class="sleep-fs-btn" onclick="toggleFS()">⛶ PANTALLA COMPLETA</button>
+<button class="hud-fs-btn" onclick="toggleFS()" id="hud-fs-btn">⛶ FULLSCREEN</button>
+
+<!-- BOOT SEQUENCE -->
+<div id="boot-screen">
+  <div class="boot-logo" id="boot-logo">J.A.R.V.I.S.</div>
+  <div class="boot-line" id="bl1">▶ INICIALIZANDO SISTEMAS...</div>
+  <div class="boot-line" id="bl2">▶ CARGANDO MÓDULO DE VOZ...</div>
+  <div class="boot-line" id="bl3">▶ CONECTANDO SENSORES AMBIENTALES...</div>
+  <div class="boot-line" id="bl4">▶ VERIFICANDO INTEGRIDAD DE DATOS...</div>
+  <div class="boot-line" id="bl5">▶ TODOS LOS SISTEMAS OPERATIVOS.</div>
+  <div class="boot-bar-wrap"><div class="boot-bar" id="boot-bar"></div></div>
+</div>
+
+<!-- MAIN HUD -->
+<div id="hud">
+  <div class="bg-grid"></div>
+  <div class="rings">
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="arc-reactor"><div class="arc-core"></div></div>
+  </div>
+
+  <div class="hud-frame">
+    <!-- TOP BAR -->
+    <div class="top-bar panel" id="top-bar">
+      <div class="logo">J.A.R.V.I.S.</div>
+      <div class="top-status">
+        <span><span class="status-dot"></span>SISTEMAS ACTIVOS</span>
+        <span>UBICACIÓN: LIMA, PE</span>
+        <span>USER: NAPSTERDEV</span>
+      </div>
+      <div class="time-display" id="clock">--:--:--</div>
+    </div>
+
+    <!-- LEFT: WEATHER -->
+    <div class="panel" id="panel-weather">
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div class="panel-title">// CONDICIONES ATMOSFÉRICAS</div>
+      <div class="weather-main">
+        <div class="weather-icon" id="weather-icon">🌡</div>
+        <div>
+          <div class="weather-temp" id="weather-temp">--°C</div>
+          <div class="weather-desc" id="weather-desc">OBTENIENDO DATOS...</div>
+        </div>
+      </div>
+      <div class="weather-stats">
+        <div class="stat-box">
+          <div class="stat-label">CIUDAD</div>
+          <div class="stat-value" style="font-size:10px; letter-spacing:1px;">LIMA</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">ZONA</div>
+          <div class="stat-value" style="font-size:10px; letter-spacing:1px;">SAN ISIDRO</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">LAT</div>
+          <div class="stat-value" style="font-size:11px;">-12.04</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">LON</div>
+          <div class="stat-value" style="font-size:11px;">-77.04</div>
+        </div>
+      </div>
+      <div class="sparkline">
+        <div class="spark-title">VARIACIÓN TÉRMICA — 24H</div>
+        <div class="spark-bars" id="spark-bars"></div>
+      </div>
+    </div>
+
+    <!-- CENTER PANELS -->
+    <div id="panel-center">
+      <!-- STATUS MESSAGE -->
+      <div class="status-msg panel" id="panel-status">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="panel-title">// CANAL DE COMUNICACIÓN</div>
+        <div id="status-text">SISTEMA LISTO. ESPERANDO ACTIVACIÓN.<span class="typing-cursor"></span></div>
+      </div>
+
+      <!-- WAVEFORM -->
+      <div class="panel" id="panel-wave" style="padding: 12px 16px;">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="panel-title">// ANÁLISIS DE AUDIO</div>
+        <canvas id="waveform-canvas"></canvas>
+      </div>
+
+      <!-- TASKS -->
+      <div class="panel" id="panel-tasks" style="flex:1; overflow:hidden; display:flex; flex-direction:column;">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="panel-title" style="display:flex; justify-content:space-between;">
+          <span>// AGENDA DEL DÍA</span>
+          <span id="task-count" style="color:var(--warn);">CARGANDO...</span>
+        </div>
+        <div class="task-list" id="task-list"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANELS -->
+    <div id="panel-right">
+      <!-- RADAR -->
+      <div class="radar-wrap panel" id="panel-radar">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="panel-title">// ANÁLISIS DE SISTEMAS</div>
+        <canvas id="radar-canvas"></canvas>
+      </div>
+
+      <!-- SYS STATS -->
+      <div class="sys-stats panel" id="panel-sys">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <div class="panel-title">// MÉTRICAS EN TIEMPO REAL</div>
+        <div class="sys-row">
+          <div class="sys-label">CPU</div>
+          <div class="sys-bar-wrap"><div class="sys-bar" id="bar-cpu" style="width:0%; background:linear-gradient(90deg, var(--holo), #006688); color:var(--holo);"></div></div>
+          <div class="sys-val" id="val-cpu">0%</div>
+        </div>
+        <div class="sys-row">
+          <div class="sys-label">RAM</div>
+          <div class="sys-bar-wrap"><div class="sys-bar" id="bar-ram" style="width:0%; background:linear-gradient(90deg, var(--warn), #886600); color:var(--warn);"></div></div>
+          <div class="sys-val" id="val-ram">0%</div>
+        </div>
+        <div class="sys-row">
+          <div class="sys-label">RED</div>
+          <div class="sys-bar-wrap"><div class="sys-bar" id="bar-net" style="width:0%; background:linear-gradient(90deg, var(--green), #006600); color:var(--green);"></div></div>
+          <div class="sys-val" id="val-net">0%</div>
+        </div>
+        <div class="sys-row">
+          <div class="sys-label">AUDIO</div>
+          <div class="sys-bar-wrap"><div class="sys-bar" id="bar-audio" style="width:0%; background:linear-gradient(90deg, var(--accent), #882200); color:var(--accent);"></div></div>
+          <div class="sys-val" id="val-audio">0%</div>
+        </div>
+        <div class="sys-row" style="margin-bottom:0">
+          <div class="sys-label">JARVIS</div>
+          <div class="sys-bar-wrap"><div class="sys-bar" id="bar-jarvis" style="width:0%; background:linear-gradient(90deg, #aa00ff, #440066); color:#aa00ff;"></div></div>
+          <div class="sys-val" id="val-jarvis">0%</div>
+        </div>
+      </div>
+
+      <!-- HEX GRID -->
+      <div class="hex-grid panel" id="panel-hex">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="panel-title">// MALLA DE DATOS</div>
+        <canvas id="hex-canvas"></canvas>
+      </div>
+    </div>
+
+    <!-- BOTTOM BAR -->
+    <div class="bottom-bar panel" id="bottom-bar">
+      <span>◈ JARVIS v2.4.1</span>
+      <span>◈ PROTOCOLO: ACTIVO</span>
+      <span>◈ ENCRIPTACIÓN: AES-256</span>
+      <span>◈ MODO: ASISTENTE PERSONAL</span>
+      <span>◈ NAPSTERDEV — AUTORIZADO</span>
+    </div>
+  </div>
+</div>
+
+<!-- ALERT -->
+<div id="alert-popup"></div>
+
+<script>
+// ── FULLSCREEN ───────────────────────────────────────────────────────────
+function toggleFS() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+    const btn = document.getElementById('hud-fs-btn');
+    if (btn) btn.textContent = '⛶ SALIR';
+  } else {
+    document.exitFullscreen();
+    const btn = document.getElementById('hud-fs-btn');
+    if (btn) btn.textContent = '⛶ FULLSCREEN';
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.code === 'KeyF') toggleFS();
+});
+
+// ── CURSOR ──────────────────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top  = e.clientY + 'px';
+});
+
+// ── CLOCK ────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toTimeString().slice(0,8);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── ALERT ────────────────────────────────────────────────────────────────
+function showAlert(msg, duration = 3000) {
+  const el = document.getElementById('alert-popup');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), duration);
+}
+
+// ── SPARKLINE ────────────────────────────────────────────────────────────
+function buildSparkline() {
+  const container = document.getElementById('spark-bars');
+  const values = [14,15,16,16,15,15,16,17,18,18,17,16];
+  const min = Math.min(...values), range = Math.max(...values) - min;
+  values.forEach(v => {
+    const bar = document.createElement('div');
+    bar.className = 'spark-bar';
+    bar.style.height = ((v - min) / range * 60 + 10) + 'px';
+    container.appendChild(bar);
+  });
+}
+buildSparkline();
+
+// ── WAVEFORM CANVAS ──────────────────────────────────────────────────────
+const waveCanvas = document.getElementById('waveform-canvas');
+const wCtx = waveCanvas.getContext('2d');
+let wavePhase = 0;
+let waveActive = false;
+
+function resizeWave() {
+  waveCanvas.width = waveCanvas.offsetWidth * devicePixelRatio;
+  waveCanvas.height = waveCanvas.offsetHeight * devicePixelRatio;
+}
+resizeWave();
+
+function drawWave() {
+  const w = waveCanvas.width, h = waveCanvas.height;
+  wCtx.clearRect(0,0,w,h);
+  
+  if (!waveActive) {
+    // idle flat line
+    wCtx.beginPath();
+    wCtx.moveTo(0, h/2);
+    for (let x = 0; x < w; x++) {
+      const noise = Math.sin(x * 0.05 + wavePhase) * 1.5;
+      wCtx.lineTo(x, h/2 + noise);
+    }
+    wCtx.strokeStyle = 'rgba(0,212,255,0.25)';
+    wCtx.lineWidth = 1;
+    wCtx.stroke();
+  } else {
+    // active multi-wave
+    for (let layer = 0; layer < 3; layer++) {
+      wCtx.beginPath();
+      const amp = [12,8,5][layer] * devicePixelRatio;
+      const freq = [0.02, 0.04, 0.07][layer];
+      const offset = [0, 1.5, 3][layer];
+      const alpha = [0.8, 0.5, 0.3][layer];
+      wCtx.moveTo(0, h/2);
+      for (let x = 0; x < w; x++) {
+        wCtx.lineTo(x, h/2 + Math.sin(x * freq + wavePhase + offset) * amp);
+      }
+      wCtx.strokeStyle = `rgba(0,212,255,${alpha})`;
+      wCtx.lineWidth = [2,1.5,1][layer] * devicePixelRatio;
+      wCtx.stroke();
+    }
+  }
+  wavePhase += waveActive ? 0.12 : 0.02;
+  requestAnimationFrame(drawWave);
+}
+drawWave();
+
+// ── RADAR CANVAS ─────────────────────────────────────────────────────────
+const radarCanvas = document.getElementById('radar-canvas');
+const rCtx = radarCanvas.getContext('2d');
+let radarAngle = 0;
+const radarData = [
+  { label: 'VOZ',    value: 0.9 },
+  { label: 'CLIMA',  value: 0.75 },
+  { label: 'TAREAS', value: 0.85 },
+  { label: 'RED',    value: 0.7 },
+  { label: 'IA',     value: 0.95 },
+  { label: 'AUDIO',  value: 0.8 },
+];
+
+function resizeRadar() {
+  radarCanvas.width = radarCanvas.offsetWidth * devicePixelRatio;
+  radarCanvas.height = radarCanvas.offsetHeight * devicePixelRatio;
+}
+resizeRadar();
+
+function drawRadar() {
+  const w = radarCanvas.width, h = radarCanvas.height;
+  const cx = w/2, cy = h/2;
+  const r = Math.min(cx, cy) * 0.75;
+  const n = radarData.length;
+  
+  rCtx.clearRect(0,0,w,h);
+  
+  // Grid circles
+  for (let ring = 1; ring <= 4; ring++) {
+    rCtx.beginPath();
+    rCtx.arc(cx, cy, r * ring/4, 0, Math.PI*2);
+    rCtx.strokeStyle = 'rgba(0,212,255,0.1)';
+    rCtx.lineWidth = 1;
+    rCtx.stroke();
+  }
+  
+  // Axes
+  for (let i = 0; i < n; i++) {
+    const angle = (i / n) * Math.PI * 2 - Math.PI/2;
+    rCtx.beginPath();
+    rCtx.moveTo(cx, cy);
+    rCtx.lineTo(cx + Math.cos(angle)*r, cy + Math.sin(angle)*r);
+    rCtx.strokeStyle = 'rgba(0,212,255,0.15)';
+    rCtx.lineWidth = 1;
+    rCtx.stroke();
+    
+    // Labels
+    const lx = cx + Math.cos(angle)*(r+16*devicePixelRatio);
+    const ly = cy + Math.sin(angle)*(r+16*devicePixelRatio);
+    rCtx.fillStyle = 'rgba(0,212,255,0.5)';
+    rCtx.font = `${8*devicePixelRatio}px Share Tech Mono`;
+    rCtx.textAlign = 'center';
+    rCtx.textBaseline = 'middle';
+    rCtx.fillText(radarData[i].label, lx, ly);
+  }
+  
+  // Data polygon
+  rCtx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const angle = (i / n) * Math.PI * 2 - Math.PI/2;
+    const val = radarData[i].value;
+    const x = cx + Math.cos(angle)*r*val;
+    const y = cy + Math.sin(angle)*r*val;
+    i === 0 ? rCtx.moveTo(x,y) : rCtx.lineTo(x,y);
+  }
+  rCtx.closePath();
+  rCtx.fillStyle = 'rgba(0,212,255,0.1)';
+  rCtx.fill();
+  rCtx.strokeStyle = 'rgba(0,212,255,0.7)';
+  rCtx.lineWidth = 1.5;
+  rCtx.stroke();
+  
+  // Sweep line
+  const sweepX = cx + Math.cos(radarAngle)*r;
+  const sweepY = cy + Math.sin(radarAngle)*r;
+  const sweepGrad = rCtx.createLinearGradient(cx, cy, sweepX, sweepY);
+  sweepGrad.addColorStop(0, 'rgba(0,212,255,0.5)');
+  sweepGrad.addColorStop(1, 'rgba(0,212,255,0)');
+  rCtx.beginPath();
+  rCtx.moveTo(cx, cy);
+  rCtx.lineTo(sweepX, sweepY);
+  rCtx.strokeStyle = sweepGrad;
+  rCtx.lineWidth = 2;
+  rCtx.stroke();
+  
+  radarAngle += 0.02;
+  requestAnimationFrame(drawRadar);
+}
+drawRadar();
+
+// ── HEX GRID CANVAS ──────────────────────────────────────────────────────
+const hexCanvas = document.getElementById('hex-canvas');
+const hCtx = hexCanvas.getContext('2d');
+
+function resizeHex() {
+  hexCanvas.width = hexCanvas.offsetWidth * devicePixelRatio;
+  hexCanvas.height = hexCanvas.offsetHeight * devicePixelRatio;
+}
+resizeHex();
+
+let hexTime = 0;
+const hexes = [];
+function buildHexes() {
+  const s = 16 * devicePixelRatio;
+  const cols = Math.ceil(hexCanvas.width / (s*1.5)) + 1;
+  const rows = Math.ceil(hexCanvas.height / (s*1.73)) + 1;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      hexes.push({
+        x: col * s*1.5,
+        y: row * s*1.73 + (col%2===1 ? s*0.865 : 0),
+        s, phase: Math.random()*Math.PI*2, speed: 0.5+Math.random()*1.5
+      });
+    }
+  }
+}
+buildHexes();
+
+function drawHex(x, y, s, fill, stroke) {
+  hCtx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI/180 * (60*i - 30);
+    i===0 ? hCtx.moveTo(x+s*Math.cos(a), y+s*Math.sin(a))
+           : hCtx.lineTo(x+s*Math.cos(a), y+s*Math.sin(a));
+  }
+  hCtx.closePath();
+  if (fill) { hCtx.fillStyle = fill; hCtx.fill(); }
+  if (stroke) { hCtx.strokeStyle = stroke; hCtx.lineWidth = 0.5; hCtx.stroke(); }
+}
+
+function animateHex() {
+  hCtx.clearRect(0,0,hexCanvas.width,hexCanvas.height);
+  hexTime += 0.03;
+  hexes.forEach(h => {
+    const glow = (Math.sin(hexTime*h.speed + h.phase) + 1)/2;
+    drawHex(h.x, h.y, h.s*0.85,
+      `rgba(0,20,40,${0.3+glow*0.2})`,
+      `rgba(0,212,255,${0.05+glow*0.2})`
+    );
+  });
+  requestAnimationFrame(animateHex);
+}
+animateHex();
+
+// ── SYS STATS SIMULATION ─────────────────────────────────────────────────
+const sysTargets = { cpu: 38, ram: 62, net: 45, audio: 0, jarvis: 100 };
+const sysCurrent = { cpu: 0, ram: 0, net: 0, audio: 0, jarvis: 0 };
+
+function updateSysStats() {
+  const noise = v => Math.max(0, Math.min(100, v + (Math.random()-0.5)*8));
+  sysTargets.cpu = noise(38);
+  sysTargets.ram = noise(62);
+  sysTargets.net = noise(45);
+  
+  ['cpu','ram','net','audio','jarvis'].forEach(k => {
+    sysCurrent[k] += (sysTargets[k] - sysCurrent[k]) * 0.1;
+    const v = Math.round(sysCurrent[k]);
+    document.getElementById('bar-'+k).style.width = v + '%';
+    document.getElementById('val-'+k).textContent = v + '%';
+  });
+}
+setInterval(updateSysStats, 200);
+
+// ── TYPEWRITER ───────────────────────────────────────────────────────────
+function typeText(elementId, text, speed = 30) {
+  return new Promise(resolve => {
+    const el = document.getElementById(elementId);
+    el.innerHTML = '';
+    let i = 0;
+    const cursor = '<span class="typing-cursor"></span>';
+    const tick = () => {
+      if (i <= text.length) {
+        el.innerHTML = text.slice(0,i) + cursor;
+        i++;
+        setTimeout(tick, speed);
+      } else {
+        el.innerHTML = text;
+        resolve();
+      }
+    };
+    tick();
+  });
+}
+
+// ── TASKS ────────────────────────────────────────────────────────────────
+function renderTasks(tasks) {
+  const list = document.getElementById('task-list');
+  const pending = tasks.filter(t => !t.done).length;
+  document.getElementById('task-count').textContent = `${pending} PENDIENTES`;
+  list.innerHTML = '';
+  tasks.forEach((task, i) => {
+    const div = document.createElement('div');
+    div.className = 'task-item' + (task.done ? ' done' : '');
+    div.style.transitionDelay = (i*0.08)+'s';
+    div.innerHTML = `
+      <div class="task-priority ${task.priority}"></div>
+      <div class="task-text">${task.text}</div>
+      <div class="task-tag ${task.priority}">${task.priority}</div>
+    `;
+    list.appendChild(div);
+    setTimeout(() => div.classList.add('shown'), 50 + i*80);
+  });
+}
+
+// ── WEATHER ──────────────────────────────────────────────────────────────
+function updateWeatherUI(data) {
+  const codes = {
+    0: ['☀️','CIELO DESPEJADO'],
+    1: ['⛅','PARCIALMENTE NUBLADO'],
+    2: ['⛅','PARCIALMENTE NUBLADO'],
+    3: ['☁️','NUBLADO'],
+    45: ['🌫️','NEBLINA'],
+    48: ['🌫️','NEBLINA DENSA'],
+    61: ['🌧️','LLUVIA LIGERA'],
+    63: ['🌧️','LLUVIA MODERADA'],
+    80: ['🌦️','CHUBASCOS'],
+  };
+  const temp = data.temp || '--';
+  const code = data.code || 0;
+  const [icon, desc] = codes[code] || ['🌡️','CONDICIONES VARIABLES'];
+  document.getElementById('weather-temp').textContent = temp + '°C';
+  document.getElementById('weather-icon').textContent = icon;
+  document.getElementById('weather-desc').textContent = desc;
+}
+
+// ── SHOW ALL PANELS ───────────────────────────────────────────────────────
+function showAllPanels() {
+  const panels = document.querySelectorAll('.panel');
+  panels.forEach((p, i) => {
+    setTimeout(() => p.classList.add('shown'), i * 80);
+  });
+}
+
+// ── STATE POLLING ─────────────────────────────────────────────────────────
+let lastState = 'idle';
+let hudVisible = false;
+let textCompleted = false;
+
+async function pollState() {
+  try {
+    const res = await fetch('http://localhost:8765/state');
+    const data = await res.json();
+
+    if (data.state === 'clap' && lastState === 'idle' && !hudVisible) {
+      textCompleted = false; // Reset for new activation
+      triggerWakeUp(data);
+    }
+    if (data.state === 'greeting' && lastState === 'clap' && !textCompleted) {
+      waveActive = true;
+      if (data.message) typeText('status-text', data.message, 25);
+    }
+    if (data.state === 'youtube' && lastState === 'greeting') {
+      textCompleted = true; // Mark text as completed after YouTube starts
+    }
+    if (data.state === 'tasks' && data.tasks && data.tasks.length && !textCompleted) {
+      renderTasks(data.tasks);
+      if (data.message) typeText('status-text', data.message, 22);
+    }
+    if (data.state === 'idle' && lastState !== 'idle' && hudVisible && !textCompleted) {
+      waveActive = false;
+      typeText('status-text', 'SISTEMA EN ESPERA. DA DOS PALMADAS PARA ACTIVAR.');
+    }
+
+    lastState = data.state;
+  } catch(e) {
+    // Server not running — demo mode
+  }
+}
+setInterval(pollState, 800);
+
+// ── WAKE UP SEQUENCE ─────────────────────────────────────────────────────
+async function triggerWakeUp() {
+  textCompleted = false; // Reset for new activation
+  // Flash
+  const flash = document.getElementById('clap-flash');
+  flash.classList.add('flash');
+  setTimeout(() => flash.classList.remove('flash'), 200);
+
+  // Sleep out
+  const sleep = document.getElementById('sleep');
+  sleep.classList.add('waking');
+
+  // Boot screen
+  const boot = document.getElementById('boot-screen');
+  boot.classList.add('active');
+  document.getElementById('boot-logo').style.opacity = '1';
+  document.getElementById('boot-logo').style.animation = 'fadeInUp .4s ease forwards';
+
+  const bootLines = ['bl1','bl2','bl3','bl4','bl5'];
+  for (let i = 0; i < bootLines.length; i++) {
+    await delay(220);
+    document.getElementById(bootLines[i]).classList.add('shown');
+  }
+
+  // Boot bar — moderado
+  await delay(150);
+  document.getElementById('boot-bar').style.width = '100%';
+  await delay(1000);
+
+  // Fade out boot, show HUD
+  boot.classList.add('fade-out');
+  await delay(400);
+  boot.classList.remove('active');
+
+  document.getElementById('hud').classList.add('active');
+  hudVisible = true;
+  showAllPanels();
+  waveActive = true;
+
+  await delay(400);
+  typeText('status-text', `BUENOS DÍAS, NAPSTERDEV.`);
+
+  // Animate sys bars
+  sysTargets.audio = 80;
+  showAlert('▶ JARVIS ACTIVADO');
+
+  // Fetch weather directly (if server not up, use demo data)
+  try {
+    const wRes = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-12.0464&longitude=-77.0428&current=temperature_2m,weathercode&timezone=America%2FLima');
+    const wData = await wRes.json();
+    updateWeatherUI({ temp: Math.round(wData.current.temperature_2m), code: wData.current.weathercode });
+  } catch(e) {
+    updateWeatherUI({ temp: 18, code: 3 });
+  }
+
+  // Demo tasks if no server
+  if (lastState === 'idle') {
+    renderTasks([
+      { text: 'Revisar pull request del módulo de pagos', priority: 'alta', done: false },
+      { text: 'Call con el equipo a las 15:00', priority: 'media', done: false },
+      { text: 'Enviar reporte semanal', priority: 'baja', done: true },
+      { text: 'Actualizar documentación de la API', priority: 'media', done: false },
+    ]);
+  }
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── DEMO: Double-click to wake (for testing without mic) ─────────────────
+document.addEventListener('dblclick', () => {
+  if (!hudVisible) triggerWakeUp();
+});
+
+// Keyboard shortcut: space
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !hudVisible) triggerWakeUp();
+});
+</script>
+</body>
+</html>

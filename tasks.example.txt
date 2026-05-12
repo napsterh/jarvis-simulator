@@ -1,0 +1,4 @@
+Revisar pull requests del módulo de pagos
+Call con el equipo a las 15:00
+Enviar reporte semanal
+✓ Actualizar documentación de la API
