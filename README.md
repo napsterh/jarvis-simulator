@@ -1,9 +1,5 @@
 # 🤖 J.A.R.V.I.S. - Your Personal AI Assistant
 
-[![Python](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![macOS](https://img.shields.io/badge/macOS-supported-lightgrey.svg)](https://www.apple.com/macos/)
-
 > Create your own J.A.R.V.I.S. assistant like Iron Man with Python! 🚀
 
 ![J.A.R.V.I.S. Demo](https://img.shields.io/badge/Demo-Video-red.svg)
@@ -187,22 +183,14 @@ Contributions are welcome! Feel free to:
 
 Follow me for more Python, AI, and tech content:
 
-- **Instagram:** [@your_username](https://instagram.com/your_username)
-- **GitHub:** [@your_username](https://github.com/your_username)
+- **Instagram:** [@napster.dev](https://instagram.com/napster.dev)
+- **GitHub:** [@napsterh](https://github.com/napsterh)
 
 ---
 
 ## 📄 License
 
 This project is open source and available under the [MIT License](LICENSE).
-
----
-
-## ⭐ Star the Repository
-
-If you like this project, please give it a star on GitHub!
-
-[![Star History Chart](https://api.star-history.com/svg?repos=your_username/jarvis&type=Date)](https://star-history.com/#your_username/jarvis&Date)
 
 ---
 
@@ -219,4 +207,3 @@ If you like this project, please give it a star on GitHub!
 
 If you create your own version, share it on Instagram and tag me. I'd love to see your customizations!
 
-**Happy Coding! 🚀**
